@@ -1,0 +1,59 @@
+{{- $modules := list -}}
+{{- if .Values.kernelModules.algifAeadFix.enabled }}{{ $modules = append $modules "algif" }}{{ end -}}
+{{- if .Values.kernelModules.dirtyfragFix.enabled }}{{ $modules = append $modules "dirtyfrag" }}{{ end -}}
+{{- if .Values.kernelModules.sctpFix.enabled }}{{ $modules = append $modules "sctp" }}{{ end -}}
+{{- if .Values.kernelModules.dirtywrapFix.enabled }}{{ $modules = append $modules "dirtywrap" }}{{ end -}}
+{{- if not $modules }}{{ fail "Enable at least one kernel module mitigation" }}{{ end -}}
+{{- if $modules }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "kernel-module-mitigation.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kernel-module-mitigation.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "kernel-module-mitigation.selectorLabels" . | nindent 6 }}
+  minReadySeconds: {{ .Values.common.minReadySeconds }}
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: {{ .Values.common.maxUnavailable | toYaml }}
+  template:
+    metadata:
+      labels:
+        {{- include "kernel-module-mitigation.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.common.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      automountServiceAccountToken: false
+      nodeSelector:
+        {{- toYaml .Values.common.nodeSelector | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      hostPID: true
+      tolerations:
+      # Tolerate all taints to ensure deployment on all worker nodes
+      - operator: Exists
+        effect: NoExecute
+      - operator: Exists
+        effect: NoSchedule
+      initContainers:
+      {{- range $modules }}
+      {{- include (printf "mitigations.%s.apply" .) $ | nindent 6 }}
+      {{- end }}
+      containers:
+      {{- range $modules }}
+      {{- include (printf "mitigations.%s.monitor" .) $ | nindent 6 }}
+      {{- end }}
+      volumes:
+      - name: host-root
+        hostPath:
+          path: /
+          type: Directory
+{{- end }}

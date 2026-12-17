@@ -1,0 +1,7 @@
+apiVersion: v2
+name: kernel-module-mitigation
+description: Mitigate Linux kernel module vulnerabilities on Kubernetes worker nodes
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.20.0-0"

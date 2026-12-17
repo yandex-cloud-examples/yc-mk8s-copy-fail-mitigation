@@ -1,0 +1,34 @@
+fullnameOverride: ""
+image:
+  # Leave empty for Docker Hub, or set your registry/mirror.
+  registry: ""
+  repository: ubuntu
+  tag: "22.04"
+imagePullSecrets: []
+common:
+  priorityClassName: ""
+  nodeSelector:
+    kubernetes.io/os: linux
+  maxUnavailable: 1
+  minReadySeconds: 10
+  monitorIntervalSeconds: 3600
+kernelModules:
+  initContainer:
+    resources: {}
+  container:
+    resources: {}
+  algifAeadFix:
+    enabled: true
+  dirtyfragFix:
+    enabled: true
+    forceApply: false
+    # Cache eviction may affect workload performance; opt in explicitly.
+    dropCaches: false
+  sctpFix:
+    # Optional SCTPhantom mitigation.
+    enabled: false
+    forceApply: false
+  dirtywrapFix:
+    enabled: true
+    # Allows ordinary removal of bonding, never rmmod -f.
+    forceApply: false
